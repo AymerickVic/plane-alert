@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "PlaneAlertCore"),
+        .executableTarget(name: "PlaneAlert", dependencies: ["PlaneAlertCore"]),
         .executableTarget(name: "PlaneAlertChecks", dependencies: ["PlaneAlertCore"])
     ]
 )
