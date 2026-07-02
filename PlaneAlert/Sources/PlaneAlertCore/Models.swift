@@ -33,6 +33,8 @@ public struct Flight: Equatable {
     /// Identifie un vol de façon stable entre deux resynchronisations :
     /// même événement + même heure de début = même vol (les événements
     /// récurrents partagent un eventID, l'heure de début les distingue).
+    /// Le titre est volontairement exclu : renommer un événement dont l'avion
+    /// est déjà passé ne déclenche pas de second passage.
     public var dedupKey: String {
         "\(eventID)@\(eventStartDate.timeIntervalSince1970)"
     }

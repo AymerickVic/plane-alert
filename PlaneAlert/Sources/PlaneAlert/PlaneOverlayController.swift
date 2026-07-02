@@ -79,6 +79,8 @@ final class PlaneOverlayController {
     }
 
     private func landPlane() {
+        // orderOut + ARC (jamais close()) : la fenêtre est libérée par la
+        // remise à nil, sans risque de double libération via isReleasedWhenClosed.
         window?.orderOut(nil)
         window = nil
         isFlying = false

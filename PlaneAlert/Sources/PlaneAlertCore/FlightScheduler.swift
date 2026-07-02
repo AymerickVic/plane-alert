@@ -29,7 +29,6 @@ public final class FlightScheduler {
             let timer = Timer(fire: flight.triggerDate, interval: 0, repeats: false) { [weak self] _ in
                 self?.fire(flight)
             }
-            timer.tolerance = 1
             RunLoop.main.add(timer, forMode: .common)
             timers.append(timer)
         }
