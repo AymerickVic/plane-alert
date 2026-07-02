@@ -24,5 +24,46 @@ check(flights.last?.triggerDate == meeting.startDate.addingTimeInterval(-300), "
 check(flights.last?.eventStartDate == meeting.startDate, "le vol conserve l'heure de début de l'événement")
 check(flights.first?.dedupKey == "e3@\(imminent.startDate.timeIntervalSince1970)", "la clé de dédup combine id d'événement et heure de début")
 
+// --- FlightScheduler ---
+// Ces tests utilisent de vrais Timer à échéance courte : on fait tourner la
+// RunLoop principale pour les laisser se déclencher.
+let scheduler = FlightScheduler()
+var flown: [String] = []
+scheduler.onFlight = { flown.append($0.title) }
+
+let realNow = Date()
+let soon = Flight(eventID: "s1", title: "Vol imminent",
+                  eventStartDate: realNow.addingTimeInterval(300.2),
+                  triggerDate: realNow.addingTimeInterval(0.2))
+
+scheduler.reschedule([soon])
+check(scheduler.nextFlight?.title == "Vol imminent", "nextFlight expose le vol en attente")
+RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+check(flown == ["Vol imminent"], "le timer déclenche le vol à l'heure prévue")
+check(scheduler.nextFlight == nil, "un vol effectué quitte la liste d'attente")
+
+// Resynchronisation calendrier : le même vol re-présenté ne revole pas
+scheduler.reschedule([soon])
+RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+check(flown == ["Vol imminent"], "un même vol n'est jamais effectué deux fois")
+
+// Événement supprimé du calendrier puis recréé → il revole
+scheduler.reschedule([])
+let soonAgain = Flight(eventID: "s1", title: "Vol imminent",
+                       eventStartDate: soon.eventStartDate,
+                       triggerDate: Date().addingTimeInterval(0.2))
+scheduler.reschedule([soonAgain])
+RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+check(flown == ["Vol imminent", "Vol imminent"], "un événement supprimé puis recréé revole")
+
+// reschedule annule les timers précédents
+let cancelled = Flight(eventID: "c1", title: "Annulé",
+                       eventStartDate: Date().addingTimeInterval(600),
+                       triggerDate: Date().addingTimeInterval(0.2))
+scheduler.reschedule([cancelled])
+scheduler.reschedule([])
+RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+check(!flown.contains("Annulé"), "reschedule annule les timers précédemment programmés")
+
 print(failures == 0 ? "\n🎉 Tous les tests passent" : "\n💥 \(failures) échec(s)")
 exit(failures == 0 ? 0 : 1)
